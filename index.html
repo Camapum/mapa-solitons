@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grupo Solitons — Mapa Societário e Jurídico</title>
+<style>
+:root{
+  --bg:#F6F7F9; --surface:#FFFFFF; --ink:#141B26; --muted:#5C6775; --line:#DCE1E8;
+  --navy:#1F3864; --blue:#2E5FA3; --crit:#9E1B1B; --warn:#A9730B; --ok:#1E7A45; --pi:#6247AA; --neutral:#C9D0DA;
+  --critbg:#FCEDEB; --warnbg:#FDF4E6; --okbg:#EAF6EE; --pibg:#F0ECFA; --bluebg:#EDF2FA;
+  --shadow:0 1px 2px rgba(20,27,38,.06),0 6px 20px rgba(20,27,38,.08);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--ink);overflow:hidden}
+header{height:56px;background:var(--navy);color:#fff;display:flex;align-items:center;gap:16px;
+  padding:0 18px;position:relative;z-index:30}
+header h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.2px;white-space:nowrap}
+header .tag{font-size:11px;opacity:.75;border:1px solid rgba(255,255,255,.3);padding:2px 7px;border-radius:20px}
+#search{margin-left:auto;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);
+  color:#fff;border-radius:8px;padding:7px 11px;font-size:13px;width:230px;outline:none}
+#search::placeholder{color:rgba(255,255,255,.6)}
+.btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;
+  border-radius:8px;padding:7px 11px;font-size:12px;cursor:pointer}
+.btn:hover{background:rgba(255,255,255,.22)}
+
+#stage{position:absolute;inset:56px 0 0 0;overflow:hidden;cursor:grab}
+#stage.drag{cursor:grabbing}
+#world{position:absolute;transform-origin:0 0}
+svg.edges{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.grp{position:absolute;border:1px dashed var(--line);border-radius:14px;background:rgba(255,255,255,.45)}
+.grp span{position:absolute;top:-11px;left:14px;background:var(--bg);padding:0 8px;font-size:11px;
+  font-weight:700;letter-spacing:.9px;color:var(--muted);text-transform:uppercase}
+
+.card{position:absolute;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--blue);
+  border-radius:11px;padding:11px 13px;box-shadow:var(--shadow);cursor:pointer;transition:transform .12s,box-shadow .12s}
+.card:hover{transform:translateY(-2px);box-shadow:0 3px 6px rgba(20,27,38,.08),0 12px 28px rgba(20,27,38,.14)}
+.card h3{margin:0 0 4px;font-size:12.5px;font-weight:700;line-height:1.3}
+.card p{margin:0;font-size:11px;color:var(--muted);line-height:1.45}
+.card .chips{margin-top:7px;display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:9.5px;font-weight:700;letter-spacing:.3px;padding:2px 6px;border-radius:4px;text-transform:uppercase}
+.c-crit{background:var(--critbg);color:var(--crit)} .c-warn{background:var(--warnbg);color:var(--warn)}
+.c-ok{background:var(--okbg);color:var(--ok)} .c-pi{background:var(--pibg);color:var(--pi)}
+.c-info{background:var(--bluebg);color:var(--blue)}
+.card.crit{border-left-color:var(--crit)} .card.warn{border-left-color:var(--warn)}
+.card.ok{border-left-color:var(--ok)} .card.pi{border-left-color:var(--pi)}
+.card .more{position:absolute;right:9px;bottom:7px;font-size:9px;color:var(--muted);opacity:.75}
+.card.dim{opacity:.22} .card.hit{outline:2px solid var(--blue);outline-offset:2px}
+
+#drawer{position:fixed;top:56px;right:0;bottom:0;width:min(560px,92vw);background:var(--surface);
+  border-left:1px solid var(--line);box-shadow:-8px 0 30px rgba(20,27,38,.12);transform:translateX(102%);
+  transition:transform .22s cubic-bezier(.4,0,.2,1);z-index:40;display:flex;flex-direction:column}
+#drawer.open{transform:none}
+.dhead .abrir{display:inline-flex;align-items:center;gap:7px;margin:11px 0 3px;padding:9px 15px;background:#1f4e8c;color:#fff;text-decoration:none;border-radius:7px;font:600 12.5px/1 system-ui,sans-serif;box-shadow:0 2px 8px rgba(31,78,140,.28)}
+.dhead .abrir:hover{background:#173d6f}
+.dhead .abrir small{font-weight:400;opacity:.85}
+.dhead{padding:18px 22px 0;border-bottom:1px solid var(--line)}
+.dhead h2{margin:0 0 6px;font-size:19px;line-height:1.25}
+.dhead .sub{font-size:12px;color:var(--muted);margin-bottom:12px}
+.tabs{display:flex;gap:2px}
+.tab{padding:9px 13px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;
+  border-bottom:2px solid transparent}
+.tab.on{color:var(--navy);border-bottom-color:var(--navy)}
+.dbody{padding:18px 22px 40px;overflow:auto;flex:1}
+.dbody h4{margin:18px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted)}
+.dbody p{margin:0 0 10px;font-size:13.5px;line-height:1.62}
+.dbody ul{margin:0 0 10px;padding-left:18px;font-size:13.5px;line-height:1.62}
+.note{border-left:3px solid var(--warn);background:var(--warnbg);padding:10px 13px;border-radius:0 7px 7px 0;
+  font-size:12.5px;line-height:1.55;margin:12px 0}
+.note.crit{border-left-color:var(--crit);background:var(--critbg)}
+.note.ok{border-left-color:var(--ok);background:var(--okbg)}
+.doc{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);
+  border-radius:9px;margin-bottom:7px;text-decoration:none;color:var(--ink);font-size:12.5px;transition:.12s}
+.doc:hover{border-color:var(--blue);background:var(--bluebg)}
+.doc .ic{width:26px;height:26px;border-radius:6px;background:var(--bluebg);color:var(--blue);
+  display:grid;place-items:center;font-size:11px;font-weight:800;flex:none}
+.doc .st{margin-left:auto;font-size:9.5px;font-weight:700;color:var(--muted);text-transform:uppercase}
+#close{position:absolute;top:14px;right:16px;border:0;background:none;font-size:22px;color:var(--muted);cursor:pointer;line-height:1}
+.empty{color:var(--muted);font-size:13px;font-style:italic}
+/* dashboard do caso */
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:6px 0 14px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:11px 13px;background:#FBFCFD}
+.kpi .lb{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.kpi .vl{font-size:20px;font-weight:700;margin-top:3px;letter-spacing:-.3px}
+.kpi .fn{font-size:10.5px;color:var(--muted);margin-top:2px}
+.kpi.ok .vl{color:var(--ok)} .kpi.crit .vl{color:var(--crit)} .kpi.warn .vl{color:var(--warn)}
+.sqr{width:9px;height:9px;border-radius:2px;display:inline-block}
+.stack{display:flex;height:26px;border-radius:6px;overflow:hidden;margin:4px 0 6px;gap:2px}
+.stack i{display:block;height:100%}
+.stackleg{display:flex;flex-wrap:wrap;gap:14px;font-size:11px;color:var(--muted);margin-bottom:14px}
+table.par{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:6px}
+table.par th{text-align:left;font-size:9.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);
+  border-bottom:1px solid var(--line);padding:6px 7px;font-weight:700}
+table.par td{padding:6px 7px;border-bottom:1px solid #EFF2F6}
+table.par tr.venc td{background:#FBEDED}
+table.par tr.na td{color:var(--muted)}
+.st-pill{font-size:9.5px;font-weight:700;text-transform:uppercase;padding:2px 6px;border-radius:4px;white-space:nowrap}
+.tl{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--line)}
+.tl li{position:relative;padding:0 0 13px 14px;font-size:12.5px;line-height:1.5}
+.tl li::before{content:"";position:absolute;left:-23px;top:5px;width:9px;height:9px;border-radius:50%;
+  background:var(--blue);box-shadow:0 0 0 3px var(--surface)}
+.tl li.inad::before{background:var(--crit)} .tl li.fin::before{background:var(--ok)}
+.tl li b{display:block;font-size:10.5px;color:var(--muted);font-weight:700;letter-spacing:.4px}
+.ev{display:flex;align-items:center;gap:9px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;
+  margin-bottom:5px;font-size:12px}
+.ev .fase{margin-left:auto;font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.sm-wrap{border:1px solid var(--line);border-radius:10px;background:#FBFCFD;padding:8px;overflow:auto}
+.sm-node{position:absolute;background:#fff;border:1px solid var(--line);border-left:3px solid var(--blue);
+  border-radius:8px;padding:7px 9px;box-shadow:0 1px 3px rgba(20,27,38,.07)}
+.sm-node b{display:block;font-size:11px;line-height:1.3}
+.sm-node i{display:block;font-size:9.5px;color:var(--muted);font-style:normal;line-height:1.35;margin-top:2px}
+.sm-node.crit{border-left-color:var(--crit);background:var(--critbg)}
+.sm-node.warn{border-left-color:var(--warn);background:var(--warnbg)}
+.sm-node.ok{border-left-color:var(--ok);background:var(--okbg)}
+.sm-node.pi{border-left-color:var(--pi);background:var(--pibg)}
+.sm-node.ghost{border-style:dashed;background:#fff;color:var(--muted)}
+#legend{position:fixed;left:16px;bottom:16px;background:var(--surface);border:1px solid var(--line);
+  border-radius:10px;padding:11px 13px;font-size:11px;box-shadow:var(--shadow);z-index:20;line-height:1.9}
+#legend b{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin-bottom:4px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+#zoom{position:fixed;right:16px;bottom:16px;display:flex;gap:6px;z-index:20}
+#zoom button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--surface);
+  font-size:16px;cursor:pointer;box-shadow:var(--shadow);color:var(--ink)}
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:rgba(20,27,38,.86);color:#fff;
+  padding:8px 15px;border-radius:20px;font-size:11.5px;z-index:25;transition:opacity .4s}
+@media(max-width:720px){#legend{display:none}header h1{font-size:13px}#search{width:130px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>GRUPO SOLITONS</h1>
+  <span class="tag">Mapa Societário e Jurídico · v2 · jul/2026</span>
+  <input id="search" placeholder="Buscar no mapa…" autocomplete="off">
+  <button class="btn" id="reset">Centralizar</button>
+</header>
+
+<div id="stage"><div id="world"></div></div>
+
+<div id="legend">
+  <b>Legenda</b>
+  <div><span class="dot" style="background:var(--crit)"></span>Pendência crítica</div>
+  <div><span class="dot" style="background:var(--warn)"></span>A confirmar / em curso</div>
+  <div><span class="dot" style="background:var(--ok)"></span>Formalizado</div>
+  <div><span class="dot" style="background:var(--pi)"></span>Propriedade intelectual</div>
+  <div style="margin-top:6px;color:var(--muted)">Clique num card para abrir o sub-mapa e os documentos</div>
+</div>
+
+<div id="zoom">
+  <button id="zin" title="Aproximar">+</button>
+  <button id="zout" title="Afastar">−</button>
+</div>
+<div id="hint">Arraste para navegar · role para dar zoom · clique num card</div>
+
+<aside id="drawer">
+  <button id="close" aria-label="Fechar">×</button>
+  <div class="dhead">
+    <h2 id="dTitle"></h2>
+    <div class="sub" id="dSub"></div>
+    <div id="dDrive"></div>
+    <div class="tabs">
+      <div class="tab on" data-t="ctx">Contexto jurídico</div>
+      <div class="tab" data-t="map">Sub-mapa</div>
+      <div class="tab" data-t="doc">Documentos</div>
+    </div>
+  </div>
+  <div class="dbody" id="dBody"></div>
+</aside>
+
+<script>
+const DRIVE="https://drive.google.com/drive/folders/", DOC="https://docs.google.com/document/d/";
+const DOSSIE=DRIVE+"1sbg14X29oVYPC0L3vd6Uylkn_QFZPU14";
+
+/* Caso Charleston — REMISSÃO. A análise probatória foi concluída em dossiê próprio,
+   submetido ao Dr. Arthur. Este mapa não reproduz valores, matriz de exigibilidade,
+   questões A–N, fragilidades probatórias nem estratégia processual. */
+const CH={remissao:true};
+const BRL=v=>"R$ "+v.toLocaleString("pt-BR",{minimumFractionDigits:0});
+const fmtD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")?d.split("-").reverse().join("/"):(d||"");
+const tlK=t=>/inad/.test(t||"")?"inad":/fin/.test(t||"")?"fin":"";
+
+/* ---------------- SUB-MAPAS ---------------- */
+const SUBMAPS={
+scp:{title:"Estrutura e fluxo da SCP",dr:"https://drive.google.com/drive/folders/1-NLMk-CydoRbqOCOkY9TLRENCksPqmIv",drl:"01 — SCP",w:880,h:430,
+ nodes:[
+  {id:"asj",x:20,y:30,w:170,h:62,k:"ok",t:"ASJ Tecnologia",s:"Sócio ostensivo · 34%<br>Gestão e representação"},
+  {id:"find",x:20,y:120,w:170,h:62,k:"ok",t:"FIND Brasil",s:"Sócio prestador · 33%<br>Integraliza com serviços técnicos"},
+  {id:"sol",x:20,y:210,w:170,h:62,k:"ok",t:"Solitons",s:"Sócio administrativo · 33%<br>Integraliza com gestão"},
+  {id:"scp",x:270,y:110,w:180,h:86,k:"crit",t:"SCP — capital R$ 100 mil",s:"Minuta v2 de 03/07/2025<br><b>NÃO ASSINADA</b>"},
+  {id:"gov",x:270,y:245,w:180,h:60,k:"warn",t:"Governança (Anexo II)",s:"Matérias estratégicas por<br>unanimidade dos sócios"},
+  {id:"apur",x:530,y:60,w:160,h:64,k:"",t:"Apuração anual",s:"Balanço em 31/12 +<br>relatórios mensais (10º dia útil)"},
+  {id:"lim",x:530,y:150,w:160,h:64,k:"warn",t:"Limites financeiros",s:"Distribuição ≤ 50% do lucro<br>LC ≥ 1,5 · D/E &lt; 1,0"},
+  {id:"div",x:730,y:105,w:130,h:64,k:"ok",t:"Dividendos",s:"aos 3 sócios<br>fundadores"},
+  {id:"conf",x:530,y:245,w:330,h:60,k:"",t:"Conflitos: mediação → arbitragem → foro de Brasília",s:"Cláusula 5 do Anexo II — o Judiciário é a última via"},
+  {id:"v1",x:270,y:330,w:590,h:52,k:"ghost",t:"SCP v1 (04/2025) — campos em branco e figura de “investidor”",s:"Descartar formalmente no ato da assinatura da v2"}],
+ edges:[["asj","scp"],["find","scp"],["sol","scp"],["scp","apur"],["scp","lim"],["apur","div"],["lim","div"],["scp","gov"],["gov","conf"]]},
+
+charleston:{title:"Charleston — análise apartada",dr:"https://drive.google.com/drive/folders/1OsJql4TaLH_w9sRsukEikoQ38b-4aqSs",drl:"06 — Processo Charleston",w:730,h:580,nodes:[{t:"1. Identificação",s:"Caso surgido dentro da revisão jurídica do grupo",x:40,y:60,w:300,h:74,k:""},{t:"2. Separação",s:"Apartado para análise específica, fora do escopo societário",x:40,y:164,w:300,h:74,k:""},{t:"3. Dossiê concluído",s:"Levantamento documental integral do período contratado",x:40,y:268,w:300,h:74,k:"ok"},{t:"4. Submissão",s:"Análise jurídica submetida ao Dr. Arthur",x:40,y:372,w:300,h:74,k:"ok"},{t:"5. Referência societária",s:"O que consta nesta entrega é apenas a remissão",x:40,y:476,w:300,h:74,k:""},{t:"Material integral",s:"Pasta 06 — dossiê, mapa do caso e acervo documental",x:390,y:268,w:300,h:74,k:""}],edges:[[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]},
+
+pi:{title:"Titularidade da propriedade intelectual — divergência a resolver",dr:"https://drive.google.com/drive/folders/1lQZPRNgwknDHk2pmk7AeCwqbwxh_bD4q",drl:"02 — João × Bruno",w:920,h:430,
+ nodes:[
+  {id:"i1",x:20,y:30,w:250,h:76,k:"crit",t:"Termo de Encerramento",s:"Sites KDV, Solitons, Belli e DWB9<br><b>100% do João</b>"},
+  {id:"i2",x:20,y:130,w:250,h:76,k:"crit",t:"Contrato de tecnologia",s:"Data Lab e IAs (Lexus, Kairo,<br>Maestro…) <b>exclusivos do João</b>"},
+  {id:"i3",x:20,y:230,w:250,h:76,k:"warn",t:"Anexo II da SCP · cláusula 2.1",s:"PI desenvolvida na SCP é<br><b>conjunta e igualitária</b>"},
+  {id:"conf",x:330,y:120,w:200,h:96,k:"crit",t:"DIVERGÊNCIA",s:"Três instrumentos, três regras.<br>Prevalece o assinado e mais<br>específico — hoje, o do João"},
+  {id:"rel",x:330,y:250,w:200,h:86,k:"pi",t:"Matriz relatada pelos sócios",s:"Solitons: Vitor + João 50/50<br>DWB9: Bruno + João 50/50<br>FIND: 100% Bruno"},
+  {id:"q",x:590,y:150,w:200,h:96,k:"ok",t:"Quadro único de titularidade",s:"Documento a redigir e anexar<br>à SCP no ato da assinatura"},
+  {id:"reg",x:590,y:280,w:200,h:76,k:"pi",t:"Registro (INPI)",s:"Obrigação já prevista na<br>cláusula 2.5 do Anexo II"}],
+ edges:[["i1","conf"],["i2","conf"],["i3","conf"],["conf","q"],["rel","q"],["q","reg"]]},
+
+kdv:{title:"Pendência fiscal — endereço da KDV na SEFAZ",dr:"https://drive.google.com/drive/folders/1H9eePOr0hzNc7I1Cv0KMSXg7GhXpEezh",drl:"03 — Endereço Fiscal KDV",w:900,h:340,
+ nodes:[
+  {id:"c",x:20,y:40,w:200,h:82,k:"crit",t:"Contrato nº 1614 — Hangar 5",s:"Assinado em 01/04/2025<br><b>no CPF do João (pessoa física)</b>"},
+  {id:"b",x:270,y:40,w:190,h:82,k:"crit",t:"Efeito",s:"Bloqueia a regularização<br>do CF/DF da KDV<br>junto à SEFAZ"},
+  {id:"m",x:270,y:165,w:190,h:76,k:"warn",t:"Minuta no Drive",s:"Locatária já alterada para KDV<br><b>porém sem assinatura</b>"},
+  {id:"a",x:510,y:100,w:190,h:82,k:"ok",t:"Ação",s:"Reassinar ou aditar em nome<br>da KDV — CNPJ 46.300.120/0001-05"},
+  {id:"r",x:740,y:100,w:140,h:82,k:"ok",t:"Regularização",s:"CF/DF liberado<br>Resp.: contador Kleber"},
+  {id:"x",x:20,y:200,w:200,h:96,k:"warn",t:"Conferir junto",s:"Reajuste do IGPM incidente<br>em 04/2026 e fidelidade<br>encerrada em 31/03/2026"}],
+ edges:[["c","b"],["b","a"],["m","a"],["a","r"],["x","a"]]},
+
+econ:{title:"Fluxo econômico e regras de divisão",dr:"https://drive.google.com/drive/folders/1-NLMk-CydoRbqOCOkY9TLRENCksPqmIv",drl:"01 — SCP",w:960,h:430,
+ nodes:[
+  {id:"r",x:20,y:40,w:175,h:70,k:"ok",t:"1. Receita",s:"entra na empresa que<br>puxou o contrato"},
+  {id:"c",x:240,y:40,w:175,h:70,k:"",t:"2. Custos da entrega",s:"ferramentas e serviços de<br>empresas e pessoas do grupo"},
+  {id:"x",x:460,y:40,w:175,h:70,k:"",t:"3. Caixa da empresa",s:"conforme política<br>financeira própria"},
+  {id:"s",x:680,y:40,w:175,h:70,k:"crit",t:"4. SCP → dividendos",s:"parte do resultado vira<br>dividendo dos 3 fundadores"},
+  {id:"p1",x:20,y:165,w:270,h:76,k:"warn",t:"Sociedade Solitons",s:"Vitor 50% · João 50%<br><b>a formalizar</b>"},
+  {id:"p2",x:20,y:265,w:270,h:76,k:"warn",t:"Sociedade DWB9",s:"Bruno 50% · João 50%<br><b>condicionada ao novo CNPJ</b>"},
+  {id:"d3",x:340,y:165,w:270,h:76,k:"warn",t:"Serviços na operação e produtos",s:"divididos <b>em 3</b> entre os sócios<br>(redação e base de cálculo a definir)"},
+  {id:"cap",x:340,y:265,w:270,h:76,k:"crit",t:"Captação de cliente — 30% por venda",s:"sobre todo produto · ajustável se<br>comprometer o custo da operação"},
+  {id:"al",x:660,y:200,w:280,h:110,k:"crit",t:"⚠ Risco a endereçar",s:"A cláusula de ajuste dos 30% precisa de<br>critério objetivo: quem calcula o custo,<br>com que documentação, quando e com<br>qual quórum. Sem isso, vira litígio."},
+  {id:"fut",x:20,y:365,w:920,h:50,k:"ghost",t:"Evolução futura: régua contábil Solitons × grupo × SCP · holding · política de novos sócios (anjo, intelectual, cota por desempenho)",s:""}],
+ edges:[["r","c"],["c","x"],["x","s"],["cap","al"],["d3","s"],["p1","s"],["p2","s"]]},
+
+enc:{title:"Encerramento parcial João × Bruno",dr:"https://drive.google.com/drive/folders/1lQZPRNgwknDHk2pmk7AeCwqbwxh_bD4q",drl:"02 — João × Bruno",w:900,h:340,
+ nodes:[
+  {id:"p",x:20,y:40,w:180,h:74,k:"ok",t:"Pagamento integral",s:"projetos quitados,<br>inclusive retroativos"},
+  {id:"q",x:240,y:40,w:180,h:74,k:"ok",t:"Quitação plena",s:"sem saldo pendente e sem<br>novas cobranças"},
+  {id:"pi",x:460,y:40,w:180,h:74,k:"pi",t:"PI consolidada",s:"4 sites ao contratante<br>exceção: plataforma FIND"},
+  {id:"f",x:680,y:40,w:180,h:74,k:"ok",t:"Fora da SCP",s:"não gera participação,<br>investimento nem lucro futuro"},
+  {id:"e",x:240,y:160,w:180,h:88,k:"warn",t:"Entregas pendentes",s:"mobile nos 4 sites + IA, gateway,<br>painel e banco de dados no<br>site Solitons"},
+  {id:"m",x:460,y:160,w:180,h:88,k:"crit",t:"Multa por abandono",s:"30% do valor histórico pago<br>+ perdas e danos"},
+  {id:"a",x:680,y:160,w:180,h:88,k:"ok",t:"Aceite e encerramento",s:"validação formal do contratante<br>encerra as obrigações"},
+  {id:"nc",x:20,y:160,w:180,h:88,k:"",t:"Não concorrência",s:"24 meses sem replicar<br>arquitetura equivalente<br>para concorrentes"}],
+ edges:[["p","q"],["q","pi"],["pi","f"],["e","m"],["e","a"],["q","e"]]},
+
+inpi:{title:"Plano de registro dos ativos intangíveis",dr:"https://drive.google.com/drive/folders/1lQZPRNgwknDHk2pmk7AeCwqbwxh_bD4q",drl:"02 — João × Bruno",w:940,h:380,
+ nodes:[
+  {id:"o",x:20,y:40,w:200,h:80,k:"ok",t:"Base contratual",s:"Anexo II da SCP, cláusula 2.5:<br>as partes se obrigam a registrar<br>e a cooperar nos trâmites"},
+  {id:"1",x:265,y:30,w:190,h:70,k:"",t:"1. Definir titularidade",s:"quadro único aprovado<br>pelos sócios"},
+  {id:"2",x:265,y:120,w:190,h:70,k:"",t:"2. Busca de anterioridade",s:"verificar colidência de<br>marcas na base do INPI"},
+  {id:"3",x:500,y:30,w:200,h:88,k:"pi",t:"3a. Registro de marca",s:"Solitons · KDV · Belli · DWB9 · FIND<br>Governor · PubliWorks · O Peão<br>SLTS · Lexus IA · Data Lab"},
+  {id:"4",x:500,y:135,w:200,h:88,k:"pi",t:"3b. Programa de computador",s:"Governor · Data Lab · plataforma de<br>atendimento · IAs · automações"},
+  {id:"5",x:500,y:245,w:200,h:70,k:"ghost",t:"3c. Patente",s:"só se houver invenção técnica —<br>avaliar caso a caso"},
+  {id:"6",x:745,y:110,w:175,h:88,k:"ok",t:"4. Acompanhamento",s:"prazos, oposições e manutenção<br>entram na rotina de compliance"},
+  {id:"pr",x:20,y:250,w:200,h:88,k:"warn",t:"Prioridade sugerida",s:"marcas em uso comercial e<br>softwares que já geram receita<br>vêm primeiro"}],
+ edges:[["o","1"],["1","2"],["1","3"],["2","3"],["2","4"],["3","6"],["4","6"],["5","6"],["pr","1"]]}
+};
+
+/* ---------------- MAPA PRINCIPAL ---------------- */
+const GROUPS=[
+ {x:20,y:20,w:600,h:640,label:"Pessoas"},
+ {x:660,y:20,w:340,h:640,label:"Empresas e CNPJs"},
+ {x:1040,y:20,w:340,h:400,label:"Sociedade"},
+ {x:1420,y:20,w:340,h:640,label:"Produtos e PI"},
+ {x:1800,y:20,w:340,h:640,label:"Casos e pendências"},
+ {x:1040,y:460,w:340,h:200,label:"Regras econômicas"}
+];
+
+const N=[
+{id:"vitor",dr:"https://drive.google.com/drive/folders/1-NLMk-CydoRbqOCOkY9TLRENCksPqmIv",drl:"01 — SCP",g:0,x:45,y:60,w:270,h:104,k:"",t:"Vitor Camapum",s:"Sócio fundador · representa a Solitons (sócio administrativo da SCP)",
+ chips:[["50% Solitons","c-info"]],
+ ctx:"<p>Articulador do grupo e responsável pela frente administrativa e estratégica. Na SCP integraliza sua cota por meio de serviços de gestão de processos, definição de metas, coordenação de rotinas administrativas, financeiras e de compliance, comprovados por relatórios mensais com aceite do sócio ostensivo.</p><h4>Posição societária</h4><ul><li><b>SCP:</b> sócio administrativo, 33% do capital (R$ 33 mil), sem poderes de representação externa salvo autorização expressa.</li><li><b>Solitons:</b> 50% da sociedade, com João — <b>a formalizar</b>.</li><li><b>PI:</b> co-titular do Data Lab, SLTS/SLTS+, Inventário de IAs, site e consultoria Solitons.</li></ul><div class='note'>O entendimento de 50% na Solitons e a co-titularidade de PI não constam de instrumento assinado. Formalizar é a proteção prática dessa posição.</div>",
+ doc:[["1.1 SCP v2 — ASJ × FIND × Solitons","https://docs.google.com/document/d/1H4Ncm-fUxfmtsodlbWDZODHVQcPDju9OrzTQwBl8kII/edit","vigente, a assinar"]],sm:"econ"},
+{id:"joao",dr:"https://drive.google.com/drive/folders/1-NLMk-CydoRbqOCOkY9TLRENCksPqmIv",drl:"01 — SCP",g:0,x:45,y:190,w:270,h:112,k:"",t:"João Hummel",s:"Sócio fundador · representa ASJ (ostensivo), KDV e Belli",
+ chips:[["Base da PI","c-pi"]],
+ ctx:"<p>Sócio ostensivo da SCP — perante terceiros, é quem responde pela sociedade. Reúne performance e aporte financeiro próprio, razão pela qual concentra a titularidade patrimonial da propriedade intelectual nos instrumentos assinados.</p><h4>Posição societária</h4><ul><li><b>SCP:</b> sócio ostensivo, 34% do capital, responsável pela gestão, infraestrutura e representação externa.</li><li><b>Solitons:</b> 50% com Vitor · <b>DWB9:</b> 50% com Bruno.</li><li><b>Contratos próprios:</b> contratante nos instrumentos com Bruno (tecnologia e encerramento).</li></ul><div class='note'>Concentrar gestão, representação e titularidade de PI numa só pessoa é eficiente na operação e frágil na governança. As cláusulas de deliberação conjunta do Anexo II são o contrapeso — vale garantir que sejam mantidas na assinatura.</div>",
+ doc:[["1.1 SCP v2 — ASJ × FIND × Solitons","https://docs.google.com/document/d/1H4Ncm-fUxfmtsodlbWDZODHVQcPDju9OrzTQwBl8kII/edit","vigente, a assinar"],["2.1 Termo de Encerramento Parcial","https://docs.google.com/document/d/1BkIZ9gQ6PpkIozRlsSGfFMMqhrJ-kjnfSvSjKtIknGU/edit",""]],sm:"pi"},
+{id:"bruno",dr:"https://drive.google.com/drive/folders/1lQZPRNgwknDHk2pmk7AeCwqbwxh_bD4q",drl:"02 — João × Bruno",g:0,x:45,y:328,w:270,h:118,k:"",t:"Bruno Barros",s:"Sócio fundador · representa a FIND Brasil (sócio prestador da SCP)",
+ chips:[["50% DWB9","c-info"],["FIND é dele","c-pi"]],
+ ctx:"<p>Responsável pelo desenvolvimento técnico. Integraliza sua cota na SCP com serviços especializados de TI, avaliados a valor de mercado e comprovados por relatórios mensais com aceite formal.</p><h4>Posição societária</h4><ul><li><b>SCP:</b> sócio prestador, 33% do capital, remuneração por performance.</li><li><b>DWB9:</b> 50% com João, condicionada à constituição do CNPJ.</li><li><b>PI:</b> a plataforma FIND é exclusivamente sua e está fora da SCP — exceção expressa em todos os instrumentos.</li></ul><div class='note'>Há remuneração por três vias que precisam ser distinguidas na contabilidade: mensalidade contratual de R$ 4.700, atividades da SCP e eventuais repasses. O bloco de repasses João → Bruno deve figurar como valor a cruzar, nunca como despesa final, até a classificação de cada lançamento.</div><div class='note ok'>A captação da plataforma FIND para a sociedade está em negociação, com a premissa acordada de que não haja ganho em duplicidade.</div>",
+ doc:[["2.1 Termo de Encerramento Parcial","https://docs.google.com/document/d/1BkIZ9gQ6PpkIozRlsSGfFMMqhrJ-kjnfSvSjKtIknGU/edit",""],["2.4 Contrato de tecnologia","https://docs.google.com/document/d/1kBL_2WVc71oIU_mr6vI4sMELQfn2FqqUc_QZ1poG2Yo/edit",""]],sm:"enc"},
+{id:"anapaula",dr:"https://drive.google.com/drive/folders/1VDyyeBMU_JCu9J49_9wqXkghJPujBNKg",drl:"04 — Parcerias e Eventos",g:0,x:340,y:60,w:255,h:104,k:"",t:"Ana Paula",s:"Sócia da Belli — fora da SCP",
+ ctx:"<p>Integra a Belli, que opera fora do perímetro da SCP. Atua na frente institucional do grupo, com papel relevante na articulação com associações e entidades.</p><div class='note'>Não é sócia da SCP. Se a atuação institucional passar a gerar receita recorrente para o grupo, vale definir por escrito como essa contribuição é remunerada — a regra de captação de 30% pode ser o instrumento adequado.</div>",doc:[["4.1 Co-Realização de Evento","https://docs.google.com/document/d/1vvsgW1jPY8ynEPXXOymlAvmChrMZ6jHe7-OfJsqQXP4/edit",""],["4.4 Parceria Comercial","https://docs.google.com/document/d/1YHhA1xgC6Vku5CbvQJ6TpBmEbfy48NmgkVpIIjV4Y5U/edit",""]],sm:"econ"},
+{id:"marcelo",dr:"https://drive.google.com/drive/folders/1_OMWacBjEr54kF5Wa1d7R7jkMkpHAhnQ",drl:"05 — Prestação de Serviço",g:0,x:340,y:190,w:255,h:112,k:"warn",t:"Marcelo Senise",s:"Parceiro comercial — capta e presta serviço",
+ chips:[["Formalizar","c-warn"]],
+ ctx:"<p>Remunerado por projeto, conforme a atuação em cada um. Não é sócio.</p><div class='note'>Pagamento recorrente e proporcional a resultado, sem contrato, é o cenário clássico de alegação de <b>sociedade de fato</b>. A regra nova de captação (30% por venda) resolve isso: basta enquadrá-lo em um termo de parceria comercial com comissão, prazo, exclusividade e critério de apuração.</div>",doc:[["5.1 Contrato de Consultoria — modelo-mestre","https://docs.google.com/document/d/1-qIrlAShysLoFwqQSx3fH4mp4IU8m6HLlnl25iYW8pI/edit",""]],sm:"econ"},
+{id:"kleber",dr:"https://drive.google.com/drive/folders/1H9eePOr0hzNc7I1Cv0KMSXg7GhXpEezh",drl:"03 — Endereço Fiscal KDV",g:0,x:340,y:328,w:255,h:104,k:"",t:"Kleber — contador",s:"Responsável pela regularização do CF/DF da KDV",
+ ctx:"<p>Conduz a frente fiscal e contábil. Duas entregas dependem dele: a regularização do endereço fiscal da KDV junto à SEFAZ e a constituição do CNPJ da DWB9.</p><h4>Também sob sua alçada</h4><ul><li>Classificar os repasses internos entre os sócios antes de qualquer lançamento no DRE.</li><li>Separar movimentação bancária de receita, custo, aporte, reembolso e pró-labore.</li></ul>",doc:[["3.1 Contrato de Adesão 1614","https://docs.google.com/document/d/1sbPZtxFYLrbJpN139X6NeqI4A7Ysx2KL27TbtESvaWI/edit","não assinada"]],sm:"kdv"},
+{id:"terc",dr:"https://drive.google.com/drive/folders/1_OMWacBjEr54kF5Wa1d7R7jkMkpHAhnQ",drl:"05 — Prestação de Serviço",g:0,x:45,y:470,w:550,h:96,k:"ok",t:"Prestadores sem participação societária",s:"Julio (freelancer) · Davi · Matheus · Studio Yoshida",
+ chips:[["Sem reflexo societário","c-ok"]],
+ ctx:"<p>Contratos de prestação de serviço isolados, sem cota, sem participação em resultado e sem reflexo na estrutura da SCP.</p><div class='note ok'>Confirmado com os sócios em 28/07/2026: não há outras pessoas com participação, promessa de participação ou cota por desempenho além dos três fundadores.</div>",
+ doc:[["5.1 Modelo-mestre","https://docs.google.com/document/d/1-qIrlAShysLoFwqQSx3fH4mp4IU8m6HLlnl25iYW8pI/edit",""],["5.2 Davi × Hummel","https://docs.google.com/document/d/1TCVkFkJ8Ik1uDOp4s8l__Coax9sIlJjoXQX1qmtvWws/edit",""],["5.3 Aditivo (Davi)","https://docs.google.com/document/d/1OmyJvwroP6doRDoi4ntW0WkVbzSMhH-YpIfMPr3_VX4/edit",""],["5.4 Julio × Hummel","https://docs.google.com/document/d/1SHOd3_MhPayWY0Cx93Ptd8PMr9rmqSHA6nkwucMosR4/edit",""]]},
+
+{id:"asj",dr:"https://drive.google.com/drive/folders/1-NLMk-CydoRbqOCOkY9TLRENCksPqmIv",drl:"01 — SCP",g:1,x:685,y:60,w:290,h:100,k:"ok",t:"ASJ Tecnologia e Inovação",s:"CNPJ 53.292.277/0001-00 · sócio ostensivo da SCP",
+ ctx:"<p>É a sociedade ostensiva: a SCP adota sua denominação e ela responde sozinha perante terceiros. A contabilidade da SCP é escriturada de forma segregada dentro dos registros da ASJ, com individualização de ativos, passivos, receitas e despesas.</p><div class='note'>Enquanto a SCP não é assinada, a ASJ opera sem o respaldo formal que define os limites de sua gestão e os direitos dos demais sócios.</div>",doc:[["1.1 SCP v2 — sócio ostensivo","https://docs.google.com/document/d/1H4Ncm-fUxfmtsodlbWDZODHVQcPDju9OrzTQwBl8kII/edit","vigente, a assinar"],["1.2 Anexo I — Plano de Serviços Técnicos","https://docs.google.com/document/d/1qk3seia0ACJ440FiBYR4nJTKN2GnvtNX9go_x5zg_A4/edit",""]],sm:"scp"},
+{id:"kdv",dr:"https://drive.google.com/drive/folders/1H9eePOr0hzNc7I1Cv0KMSXg7GhXpEezh",drl:"03 — Endereço Fiscal KDV",g:1,x:685,y:190,w:290,h:124,k:"crit",t:"KDV Publicidade",s:"CNPJ 46.300.120/0001-05",
+ chips:[["Pendência SEFAZ","c-crit"]],
+ ctx:"<p>Titular da sala comercial onde a Solitons está registrada. Tem uma pendência fiscal que trava a regularização do cadastro no Distrito Federal.</p><div class='note crit'>O contrato de endereço fiscal do Hangar 5 foi assinado em 01/04/2025 <b>no CPF de João Hummel</b>, e não da KDV. Enquanto o instrumento não estiver em nome da pessoa jurídica, o CF/DF não é regularizado na SEFAZ.</div><p>Existe minuta no Drive com a locatária já alterada para a KDV, porém sem assinatura — é rascunho, não vale como prova.</p>",
+ doc:[["3.1 Contrato de Adesão 1614","https://docs.google.com/document/d/1sbPZtxFYLrbJpN139X6NeqI4A7Ysx2KL27TbtESvaWI/edit","não assinada"]],sm:"kdv"},
+{id:"sol",dr:"https://drive.google.com/drive/folders/1OsJql4TaLH_w9sRsukEikoQ38b-4aqSs",drl:"06 — Processo Charleston",g:1,x:685,y:344,w:290,h:124,k:"warn",t:"Solitons Estratégia e Gestão",s:"CNPJ 59.208.859/0001-33 · sócio administrativo da SCP",
+ chips:[["50/50 a formalizar","c-warn"]],
+ ctx:"<p>Entidade pela qual o grupo contrata boa parte das prestações de serviço, inclusive a que originou a cobrança contra o Charleston. Endereço fiscal regular no SEPS 714/914, Conjunto D, Sala 325, Asa Sul.</p><h4>Sociedade</h4><p>Vitor 50% e João 50% — entendimento relatado pelos sócios, <b>ainda sem instrumento assinado</b>. A consultoria e os produtos desenvolvidos pela Solitons são co-titulados por ambos.</p><div class='note'>A receita da Solitons entra na própria empresa e depois alimenta a SCP. Definir com o contador a régua exata desse repasse é pré-requisito do compliance financeiro.</div>",doc:[["1.1 SCP v2 — sócio administrativo","https://docs.google.com/document/d/1H4Ncm-fUxfmtsodlbWDZODHVQcPDju9OrzTQwBl8kII/edit","vigente, a assinar"],["Dossiê Charleston (análise apartada)","https://drive.google.com/file/d/1SAlwiC7X_D8dKHjdtN9AKhKhzBWmtuRL/view","concluído"]],sm:"econ"},
+{id:"belli",dr:"https://drive.google.com/drive/folders/1VDyyeBMU_JCu9J49_9wqXkghJPujBNKg",drl:"04 — Parcerias e Eventos",g:1,x:685,y:498,w:290,h:100,k:"ok",t:"Belli Relgov",s:"CNPJ 55.796.591/0001-47 · fora da SCP",
+ ctx:"<p>Opera com receita própria, principalmente relações governamentais e inteligência institucional (CFTA) e eventos. Não integra a SCP.</p><p>Seus recursos podem custear ferramentas e prestações de serviço de pessoas e empresas do grupo, inclusive pagamentos ao Vitor por relatórios e atendimento — o que caracteriza prestação de serviço, não distribuição de lucro.</p>",doc:[["4.1 Co-Realização de Evento","https://docs.google.com/document/d/1vvsgW1jPY8ynEPXXOymlAvmChrMZ6jHe7-OfJsqQXP4/edit",""],["4.2 Patrocínio IBMEC Agroforum","https://docs.google.com/document/d/1kDMoVDDDXXEaN41LoP8mtk6E7U-2IWbbGwMSv9YlH9A/edit","versão oficial"],["4.4 Parceria Comercial","https://docs.google.com/document/d/1YHhA1xgC6Vku5CbvQJ6TpBmEbfy48NmgkVpIIjV4Y5U/edit",""]]},
+{id:"dwb9",dr:"https://drive.google.com/drive/folders/1-NLMk-CydoRbqOCOkY9TLRENCksPqmIv",drl:"01 — SCP",doc:[["1.1 SCP v2 — contexto societário","https://docs.google.com/document/d/1H4Ncm-fUxfmtsodlbWDZODHVQcPDju9OrzTQwBl8kII/edit","vigente, a assinar"]],g:1,x:685,y:628,w:290,h:104,k:"warn",t:"DWB9",s:"Estrutura relatada: João + Bruno 50/50 · sem CNPJ próprio"},
+
+{id:"scp",dr:"https://drive.google.com/drive/folders/1-NLMk-CydoRbqOCOkY9TLRENCksPqmIv",drl:"01 — SCP",g:2,x:1065,y:60,w:290,h:180,k:"crit",t:"SCP — ASJ × FIND × Solitons",s:"Capital R$ 100 mil (34/33/33) · prazo de 5 anos · minuta de 03/07/2025",
+ chips:[["Não assinada","c-crit"],["Prioridade 1","c-crit"]],
+ ctx:"<p><b>Estrutura relatada pelos sócios</b>, não confirmada em ato societário: participação de João e Bruno em 50/50.</p><p>A DWB9 <b>não possui personalidade jurídica própria</b> — não há CNPJ constituído. Hoje é representada operacionalmente pela ASJ.</p><p>A formalização e a titularidade <b>dependem de validação jurídica</b>. Nada aqui deve ser lido como estrutura societária formalizada.</p>",
+ doc:[["1.1 SCP v2 — ASJ × FIND × Solitons","https://docs.google.com/document/d/1H4Ncm-fUxfmtsodlbWDZODHVQcPDju9OrzTQwBl8kII/edit","CANÔNICO"],["1.2 Anexo I — Plano de Serviços Técnicos","https://docs.google.com/document/d/1qk3seia0ACJ440FiBYR4nJTKN2GnvtNX9go_x5zg_A4/edit",""],["1.3 Anexo II — Ajustes Complementares","https://docs.google.com/document/d/1ip6rx5AW6uZ2vECMV9OGRdDIJ-lhWyN552WyQRMBgvE/edit",""],["SCP v1 (04/2025) — superada","https://docs.google.com/document/d/1XNgdNYtTHcaYwe_LqrvA1-fT10Q7Sn8-U34bgO2K8Hk/edit","arquivo morto"]],sm:"scp"},
+{id:"enc",dr:"https://drive.google.com/drive/folders/1lQZPRNgwknDHk2pmk7AeCwqbwxh_bD4q",drl:"02 — João × Bruno",g:2,x:1065,y:270,w:290,h:124,k:"warn",t:"Encerramento parcial João × Bruno",s:"Projetos quitados, fora da SCP, com entregas técnicas em aberto",
+ chips:[["Entregas pendentes","c-warn"]],
+ ctx:"<p>Documenta que João pagou integralmente a Bruno pelo desenvolvimento dos sites institucionais (KDV, Solitons, Belli e DWB9), consolidando a titularidade da propriedade intelectual em favor do contratante e desvinculando esses projetos da SCP.</p><h4>Pontos de atenção</h4><ul><li>Prazo de entrega em aberto, orientado pela prioridade do contratante.</li><li>Multa de 30% do valor histórico pago em caso de abandono, além de perdas e danos.</li><li>Não concorrência técnica por 24 meses.</li><li>Exceção expressa: a plataforma FIND continua sendo do Bruno.</li></ul><div class='note'>Prazo aberto sem marco de conclusão é o ponto frágil. Vale converter as entregas do Anexo II em um cronograma com datas e aceite formal por etapa.</div>",
+ doc:[["2.1 Termo de Encerramento Parcial","https://docs.google.com/document/d/1BkIZ9gQ6PpkIozRlsSGfFMMqhrJ-kjnfSvSjKtIknGU/edit",""],["2.2 Anexo I — Projetos Encerrados (PI dos sites)","https://docs.google.com/document/d/1CBMJZSyLyMaWraJ2mRkzKnMw7J9jsq0A0my55z7-RjQ/edit",""],["2.3 Anexo II — Entregas Técnicas Pendentes","https://docs.google.com/document/d/1XQDgl1Xz0LxPnKmTZ1SxbMYSbnF4PgmZhVgXLUwEDF0/edit",""],["2.4 Contrato de tecnologia","https://docs.google.com/document/d/1kBL_2WVc71oIU_mr6vI4sMELQfn2FqqUc_QZ1poG2Yo/edit",""]],sm:"enc"},
+
+{id:"econ",dr:"https://drive.google.com/drive/folders/1-NLMk-CydoRbqOCOkY9TLRENCksPqmIv",drl:"01 — SCP",g:5,x:1065,y:500,w:290,h:140,k:"warn",t:"Regras econômicas do grupo",s:"Sociedades 50/50 · serviços divididos em 3 · captação de 30%",
+ chips:[["A formalizar","c-warn"]],
+ ctx:"<p>Conjunto de entendimentos acordados entre os sócios em 28/07/2026, ainda sem redação jurídica.</p><h4>O que precisa virar cláusula</h4><ul><li><b>Solitons:</b> Vitor 50% · João 50%.</li><li><b>DWB9:</b> Bruno 50% · João 50%, condicionada ao CNPJ próprio.</li><li><b>Serviços prestados na operação e nos produtos:</b> divididos em três partes entre os sócios.</li><li><b>Captação:</b> 30% por venda, sobre todo produto, para quem trouxer o cliente — percentual ajustável se comprometer os gastos necessários para custear a operação contratada.</li></ul><div class='note crit'>A cláusula de ajuste dos 30% é a mais sensível do conjunto. Sem definir quem apura o custo da operação, com que documentação, em que momento e sob qual quórum de aprovação, ela vira campo aberto para divergência entre sócios. Sugere-se fixar: base de cálculo (receita bruta ou líquida), momento da apuração, documentos obrigatórios e piso mínimo de comissão.</div>",doc:[["1.3 Anexo II — Ajustes Complementares","https://docs.google.com/document/d/1ip6rx5AW6uZ2vECMV9OGRdDIJ-lhWyN552WyQRMBgvE/edit",""],["1.1 SCP v2 — regras de apuração","https://docs.google.com/document/d/1H4Ncm-fUxfmtsodlbWDZODHVQcPDju9OrzTQwBl8kII/edit",""]],sm:"econ"},
+
+{id:"pi",dr:"https://drive.google.com/drive/folders/1lQZPRNgwknDHk2pmk7AeCwqbwxh_bD4q",drl:"02 — João × Bruno",g:3,x:1445,y:60,w:290,h:150,k:"pi",t:"Propriedade intelectual",s:"Três instrumentos com regras diferentes sobre a mesma matéria",
+ chips:[["Divergência","c-crit"]],
+ ctx:"<p>É o ponto de maior exposição do grupo hoje. Três documentos tratam da titularidade de forma inconciliável.</p><h4>O que cada instrumento diz</h4><ul><li><b>Termo de Encerramento:</b> os quatro sites são 100% do João.</li><li><b>Contrato de tecnologia:</b> Data Lab, plataforma de atendimento e as IAs são exclusivos do João.</li><li><b>Anexo II da SCP, cláusula 2.1:</b> tudo que for desenvolvido no âmbito da SCP é de titularidade conjunta e igualitária, salvo acordo escrito em contrário.</li></ul><h4>Matriz relatada pelos sócios</h4><ul><li>Solitons (Data Lab, SLTS/SLTS+, Inventário de IAs, site, consultoria): Vitor + João, 50/50.</li><li>DWB9 (site e produtos): João + Bruno, 50/50.</li><li>Governor, Lexus IA, O Peão, PubliWorks, Belli Intelligence: João.</li><li>Plataforma FIND: Bruno, fora da SCP.</li></ul><div class='note crit'>Prevalece o que está assinado e é mais específico — hoje, os instrumentos que atribuem tudo ao João. A divisão 50/50 combinada verbalmente não protege ninguém. A saída é um quadro único de titularidade anexado à SCP no ato da assinatura.</div>",
+ doc:[["2.1 Termo de Encerramento — PI consolidada","https://docs.google.com/document/d/1BkIZ9gQ6PpkIozRlsSGfFMMqhrJ-kjnfSvSjKtIknGU/edit",""],["2.4 Contrato de tecnologia","https://docs.google.com/document/d/1kBL_2WVc71oIU_mr6vI4sMELQfn2FqqUc_QZ1poG2Yo/edit",""],["1.3 Anexo II da SCP — cláusula 2.1","https://docs.google.com/document/d/1ip6rx5AW6uZ2vECMV9OGRdDIJ-lhWyN552WyQRMBgvE/edit",""],["2.2 Anexo I — PI dos sites","https://docs.google.com/document/d/1CBMJZSyLyMaWraJ2mRkzKnMw7J9jsq0A0my55z7-RjQ/edit",""]],sm:"pi"},
+{id:"inpi",dr:"https://drive.google.com/drive/folders/1lQZPRNgwknDHk2pmk7AeCwqbwxh_bD4q",drl:"02 — João × Bruno",g:3,x:1445,y:240,w:290,h:140,k:"pi",t:"Registro das marcas e softwares",s:"Nova demanda — e obrigação contratual já existente",
+ chips:[["Executar","c-pi"]],
+ ctx:"<p>O grupo decidiu registrar formalmente todas as marcas e produtos. Vale notar que isso <b>já é obrigação contratual</b>: a cláusula 2.5 do Anexo II da SCP determina que as partes promovam os registros de propriedade intelectual e cooperem mutuamente nos trâmites.</p><h4>Qual proteção para cada ativo</h4><ul><li><b>Registro de marca (INPI):</b> Solitons, KDV, Belli, DWB9, FIND, Governor, PubliWorks, O Peão, SLTS e SLTS+, Lexus IA, Belli Intelligence, Data Lab.</li><li><b>Registro de programa de computador (INPI):</b> Governor, Data Lab, plataforma de atendimento, as IAs e as automações.</li><li><b>Patente:</b> só cabe se houver invenção técnica com solução inovadora — avaliação caso a caso, para não gastar com depósito que não será concedido.</li><li><b>Direito autoral:</b> metodologias, cursos, relatórios e materiais editoriais já nascem protegidos; a defesa prática está na cláusula contratual.</li></ul><div class='note'>Registrar antes de definir o titular é erro caro: o depósito sai em nome de quem consta no pedido. Primeiro o quadro único de titularidade, depois o INPI.</div>",doc:[["1.3 Anexo II da SCP — obrigação de registro","https://docs.google.com/document/d/1ip6rx5AW6uZ2vECMV9OGRdDIJ-lhWyN552WyQRMBgvE/edit",""],["2.1 Termo de Encerramento","https://docs.google.com/document/d/1BkIZ9gQ6PpkIozRlsSGfFMMqhrJ-kjnfSvSjKtIknGU/edit",""]],sm:"inpi"},
+{id:"find",dr:"https://drive.google.com/drive/folders/1lQZPRNgwknDHk2pmk7AeCwqbwxh_bD4q",drl:"02 — João × Bruno",g:3,x:1445,y:410,w:290,h:110,k:"pi",t:"Plataforma FIND",s:"Fora da SCP — titularidade exclusiva do Bruno",
+ ctx:"<p>Exceção expressa em todos os instrumentos: a FIND é do Bruno e pode ser usada como ferramenta de apoio pelo grupo sem que isso implique cessão, transferência ou coparticipação societária.</p><div class='note'>A eventual captação da plataforma para a sociedade está em negociação separada, com a premissa de que o Bruno não receba em duplicidade — como titular e como sócio. Qualquer acordo aqui precisa de instrumento próprio de licenciamento ou de aporte de ativo.</div>",doc:[["2.4 Contrato de tecnologia","https://docs.google.com/document/d/1kBL_2WVc71oIU_mr6vI4sMELQfn2FqqUc_QZ1poG2Yo/edit",""],["2.2 Anexo I — Projetos Encerrados","https://docs.google.com/document/d/1CBMJZSyLyMaWraJ2mRkzKnMw7J9jsq0A0my55z7-RjQ/edit",""]]},
+{id:"prod",dr:"https://drive.google.com/drive/folders/1-NLMk-CydoRbqOCOkY9TLRENCksPqmIv",drl:"01 — SCP",g:3,x:1445,y:550,w:290,h:96,k:"",t:"Produtos da SCP",s:"Governor · Data Lab · Lexus IA · O Peão · PubliWorks · SLTS/SLTS+ · Inventário de IAs · Belli Intelligence",
+ ctx:"<p>Todos compõem a base de dividendos da SCP. A Belli Intelligence entra na sociedade mesmo com a Belli fora dela, porque o produto foi desenvolvido no âmbito da SCP — o que importa é onde o ativo nasceu, não a marca que o comercializa.</p><div class='note'>Regra geral acordada: usou a infraestrutura, as ferramentas e a prestação de serviço da SCP, o resultado passa pela SCP.</div>",doc:[["1.2 Anexo I — Plano de Serviços Técnicos","https://docs.google.com/document/d/1qk3seia0ACJ440FiBYR4nJTKN2GnvtNX9go_x5zg_A4/edit",""]],sm:"pi"},
+
+{id:"charleston",dr:"https://drive.google.com/drive/folders/1OsJql4TaLH_w9sRsukEikoQ38b-4aqSs",drl:"06 — Processo Charleston",g:4,x:1825,y:60,w:290,h:170,k:"crit",t:"Charleston — análise apartada",s:"Solitons (PJ) × contratante PF · dossiê probatório concluído · submetido ao Dr. Arthur",
+ chips:[["Análise apartada","c-info"],["Dossiê concluído","c-info"]],
+ render:"ch", sm:"charleston",
+ doc:[["Dossiê jurídico-documental (entrega ao Dr. Arthur)","https://drive.google.com/file/d/1SAlwiC7X_D8dKHjdtN9AKhKhzBWmtuRL/view","concluído"],["Mapa interativo do caso","https://drive.google.com/file/d/1m9MSLqE2bFBe59-bnpVzCtKakNN-PFJK/view","concluído"],["NFS-e 001 — R$ 23.750","https://drive.google.com/file/d/1SBUTpXAvWjihz-biDktRPER9IdKYJVn0/view",""],["Pasta completa do processo","https://drive.google.com/drive/folders/1OsJql4TaLH_w9sRsukEikoQ38b-4aqSs",""]]},
+{id:"kdvp",dr:"https://drive.google.com/drive/folders/1H9eePOr0hzNc7I1Cv0KMSXg7GhXpEezh",drl:"03 — Endereço Fiscal KDV",g:4,x:1825,y:260,w:290,h:120,k:"crit",t:"Endereço fiscal da KDV",s:"Contrato no CPF do João trava o CF/DF na SEFAZ",
+ chips:[["Bloqueio fiscal","c-crit"]],
+ ctx:"<p>Ver o card da KDV para o detalhe. Em resumo: o contrato de adesão nº 1614 do Coworking Hangar 5, que fornece o endereço fiscal, comercial e postal, está assinado em nome de pessoa física, e não da empresa que precisa do endereço.</p><h4>Condições do contrato</h4><ul><li>R$ 119,90 por mês, vencimento no dia 01, prazo indeterminado.</li><li>Reajuste anual pelo IGPM, já incidente em abril de 2026 — conferir o valor atual.</li><li>Multa de rescisão proporcional a 20% do restante; fidelidade encerrada em 31/03/2026.</li></ul><div class='note'>Com a fidelidade vencida, há espaço para renegociar as condições no momento da reassinatura em nome da KDV.</div>",
+ doc:[["3.1 Contrato de Adesão 1614","https://docs.google.com/document/d/1sbPZtxFYLrbJpN139X6NeqI4A7Ysx2KL27TbtESvaWI/edit","não assinada"]],sm:"kdv"},
+{id:"dwb9b",dr:"https://drive.google.com/drive/folders/1-NLMk-CydoRbqOCOkY9TLRENCksPqmIv",drl:"01 — SCP",g:4,x:1825,y:410,w:290,h:110,k:"warn",t:"DWB9 — constituição do CNPJ",s:"Hoje é marca representada pela ASJ",
+ chips:[["Pré-requisito","c-warn"]],
+ ctx:"<p>A DWB9 é co-titular de propriedade intelectual (site e produtos, 50/50 entre João e Bruno), mas não tem personalidade jurídica própria — hoje é representada pela ASJ.</p><div class='note'>Sem CNPJ, a marca não pode figurar como titular de registro no INPI nem como parte em contrato. A constituição da empresa é pré-requisito tanto da sociedade 50/50 quanto do registro dos ativos.</div>",doc:[["1.1 SCP v2 — contexto societário","https://docs.google.com/document/d/1H4Ncm-fUxfmtsodlbWDZODHVQcPDju9OrzTQwBl8kII/edit","vigente, a assinar"]],sm:"inpi"},
+{id:"anul",dr:"https://drive.google.com/drive/folders/1ewloZC9vPmWMNQ9z9XSEugcElOQJi7VG",drl:"08 — Arquivo Morto",g:4,x:1825,y:550,w:290,h:96,k:"",t:"Fora do escopo",s:"Instituto Ação Nacional (anulado) · minuta Governor × FIND (provável anulação)",
+ ctx:"<p>Dois instrumentos foram retirados da análise por decisão dos sócios.</p><ul><li><b>Solitons × Instituto Nacional de Inovação, Gestão e Sustentabilidade (Ação Nacional):</b> contrato de 10/02/2026, no valor de R$ 12.500 mensais por seis meses — <b>anulado</b>, não prosseguirá.</li><li><b>Minuta de parceria Governor × FIND:</b> white label com licença de R$ 150 mil e exclusividade de 50% — contexto indefinido e provável anulação.</li></ul><div class='note'>Ambos permanecem arquivados como registro histórico. Recomenda-se documentar formalmente o distrato ou a desistência, para que minutas antigas não sejam invocadas no futuro.</div>",doc:[["SCP v1 (04/2025) — superada","https://docs.google.com/document/d/1XNgdNYtTHcaYwe_LqrvA1-fT10Q7Sn8-U34bgO2K8Hk/edit","superado"],["Solitons × Instituto Ação Nacional","https://docs.google.com/document/d/1TBzdAGMFuWgUCrVdzsUGblG2TKxd_Iq3Upk3BQrLg4Y/edit","anulado"],["Minuta Governor × FIND","https://docs.google.com/document/d/160ZkUyXnF5Wx4kBm5hmC5GArXQyjX0mkLtpqHgczzgo/edit","provável anulação"]]}
+];
+
+/* ---------------- RENDER ---------------- */
+const world=document.getElementById("world"), stage=document.getElementById("stage");
+const svgNS="http://www.w3.org/2000/svg";
+const nodes=N.filter(n=>n.h>0);
+
+function esc(s){return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function drawGraph(host,items,edges,pad=0){
+  const svg=document.createElementNS(svgNS,"svg");svg.setAttribute("class","edges");host.appendChild(svg);
+  const box={};
+  items.forEach(n=>{box[n.id]=n});
+  const defs=document.createElementNS(svgNS,"defs");
+  defs.innerHTML='<marker id="ar'+pad+'" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9AA6B5"/></marker>';
+  svg.appendChild(defs);
+  edges.forEach(e=>{
+    const a=box[e[0]||e.from],b=box[e[1]||e.to];if(!a||!b)return;
+    let x1,y1,x2,y2;
+    const ac={x:a.x+a.w/2,y:a.y+a.h/2},bc={x:b.x+b.w/2,y:b.y+b.h/2};
+    if(Math.abs(bc.x-ac.x)>=Math.abs(bc.y-ac.y)){
+      if(bc.x>ac.x){x1=a.x+a.w;y1=ac.y;x2=b.x;y2=bc.y}else{x1=a.x;y1=ac.y;x2=b.x+b.w;y2=bc.y}
+    }else{
+      if(bc.y>ac.y){x1=ac.x;y1=a.y+a.h;x2=bc.x;y2=b.y}else{x1=ac.x;y1=a.y;x2=bc.x;y2=b.y+b.h}
+    }
+    const dx=(x2-x1)/2,dy=(y2-y1)/2,horiz=Math.abs(x2-x1)>Math.abs(y2-y1);
+    const p=document.createElementNS(svgNS,"path");
+    p.setAttribute("d",horiz?`M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`
+                          :`M${x1},${y1} C${x1},${y1+dy} ${x2},${y2-dy} ${x2},${y2}`);
+    p.setAttribute("fill","none");p.setAttribute("stroke","#9AA6B5");p.setAttribute("stroke-width","1.4");
+    p.setAttribute("marker-end","url(#ar"+pad+")");p.setAttribute("opacity",".75");
+    svg.appendChild(p);
+  });
+}
+
+GROUPS.forEach(g=>{const d=document.createElement("div");d.className="grp";
+  d.style.cssText=`left:${g.x}px;top:${g.y}px;width:${g.w}px;height:${g.h}px`;
+  d.innerHTML=`<span>${g.label}</span>`;world.appendChild(d)});
+
+const EDGES=[["vitor","sol"],["joao","asj"],["joao","kdv"],["joao","belli"],["bruno","find"],
+ ["asj","scp"],["sol","scp"],["scp","pi"],["scp","econ"],["enc","pi"],["pi","inpi"],
+ ["kdv","kdvp"],["sol","charleston"],["prod","charleston"],["anapaula","belli"],["marcelo","econ"],
+ ["kleber","kdvp"],["bruno","enc"],["scp","prod"]];
+drawGraph(world,nodes,EDGES,0);
+
+nodes.forEach(n=>{
+  const d=document.createElement("div");
+  d.className="card "+(n.k||"");d.dataset.id=n.id;
+  d.style.cssText=`left:${n.x}px;top:${n.y}px;width:${n.w}px;min-height:${n.h}px`;
+  d.innerHTML=`<h3>${n.t}</h3><p>${n.s}</p>`+
+    (n.chips?`<div class="chips">${n.chips.map(c=>`<span class="chip ${c[1]}">${c[0]}</span>`).join("")}</div>`:"")+
+    `<span class="more">abrir ›</span>`;
+  d.onclick=()=>open(n.id);
+  world.appendChild(d);
+});
+
+/* pan / zoom */
+let sc=.62,tx=40,ty=20,down=false,sx,sy;
+function apply(){world.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`}
+function fit(){const r=stage.getBoundingClientRect();sc=Math.min((r.width-40)/2160,(r.height-40)/680,.9);
+  tx=(r.width-2160*sc)/2;ty=Math.max(16,(r.height-680*sc)/2);apply()}
+fit();addEventListener("resize",fit);
+stage.addEventListener("mousedown",e=>{if(e.target.closest(".card"))return;down=true;sx=e.clientX-tx;sy=e.clientY-ty;stage.classList.add("drag")});
+addEventListener("mousemove",e=>{if(!down)return;tx=e.clientX-sx;ty=e.clientY-sy;apply()});
+addEventListener("mouseup",()=>{down=false;stage.classList.remove("drag")});
+stage.addEventListener("wheel",e=>{e.preventDefault();const r=stage.getBoundingClientRect();
+  const mx=e.clientX-r.left,my=e.clientY-r.top,k=e.deltaY<0?1.12:1/1.12,ns=Math.min(2.2,Math.max(.22,sc*k));
+  tx=mx-(mx-tx)*(ns/sc);ty=my-(my-ty)*(ns/sc);sc=ns;apply()},{passive:false});
+zin.onclick=()=>{sc=Math.min(2.2,sc*1.2);apply()};zout.onclick=()=>{sc=Math.max(.22,sc/1.2);apply()};
+document.getElementById("reset").onclick=fit;
+setTimeout(()=>{const h=document.getElementById("hint");h.style.opacity=0;setTimeout(()=>h.remove(),500)},5000);
+
+/* drawer */
+const drawer=document.getElementById("drawer"),dBody=document.getElementById("dBody");
+let cur=null,tab="ctx";
+function open(id){cur=nodes.find(n=>n.id===id);if(!cur)return;
+  document.getElementById("dTitle").textContent=cur.t;
+  document.getElementById("dSub").textContent=cur.s;
+  document.getElementById("dDrive").innerHTML=cur.dr?`<a class="abrir" href="${cur.dr}" target="_blank" rel="noopener">ABRIR NO DRIVE <small>· ${cur.drl||""}</small></a>`:"";
+  tab="ctx";document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.dataset.t==="ctx"));
+  paint();drawer.classList.add("open")}
+document.getElementById("close").onclick=()=>drawer.classList.remove("open");
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{tab=t.dataset.t;
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===t));paint()});
+addEventListener("keydown",e=>{if(e.key==="Escape")drawer.classList.remove("open")});
+
+function paint(){
+  if(!cur)return;
+  if(tab==="ctx"){dBody.innerHTML=cur.render==="ch"?chDash():(cur.ctx||"<p class='empty'>Sem detalhamento.</p>");return}
+  if(tab==="doc"){
+    const list=(cur.doc||[]);
+    dBody.innerHTML=list.length
+      ? list.map(d=>`<a class="doc" href="${d[1]}" target="_blank" rel="noopener"><span class="ic">DOC</span><span>${d[0]}</span>${d[2]?`<span class="st">${d[2]}</span>`:""}</a>`).join("")
+        +`<a class="doc" href="${DOSSIE}" target="_blank" rel="noopener"><span class="ic">📁</span><span>Dossiê Jurídico e Societário — pasta completa</span></a>`
+      : `<p class='empty'>Sem documento próprio no Drive.</p><a class="doc" href="${DOSSIE}" target="_blank" rel="noopener"><span class="ic">📁</span><span>Abrir o dossiê completo no Drive</span></a>`;
+    return}
+  const sm=SUBMAPS[cur.sm];
+  if(!sm){dBody.innerHTML="<p class='empty'>Este tópico não tem sub-mapa próprio.</p>";return}
+  const avail=dBody.clientWidth-20, k=Math.min(1,avail/sm.w);
+  dBody.innerHTML=`<h4 style="display:flex;align-items:center;gap:10px">${sm.title}
+      <button id="zoomSm" style="margin-left:auto;font:inherit;font-size:10.5px;text-transform:none;letter-spacing:0;
+        border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 9px;cursor:pointer;color:var(--blue)">⤢ Ampliar</button></h4>
+    <div class="sm-wrap"><div style="height:${Math.ceil(sm.h*k)}px;overflow:hidden">
+      <div id="smh" style="position:relative;width:${sm.w}px;height:${sm.h}px;transform:scale(${k});transform-origin:0 0"></div>
+    </div></div>
+    <p style="font-size:11.5px;color:var(--muted);margin-top:8px">Quadro-resumo da lógica jurídica deste tópico. Clique em <b>Ampliar</b> para ver em tela cheia.</p>`;
+  buildSub(document.getElementById("smh"),sm);
+  document.getElementById("zoomSm").onclick=()=>bigSub(sm);
+}
+function buildSub(host,sm){
+  drawGraph(host,sm.nodes,sm.edges,1);
+  sm.nodes.forEach(n=>{const d=document.createElement("div");
+    d.className="sm-node "+(n.k||"");
+    d.style.cssText=`left:${n.x}px;top:${n.y}px;width:${n.w}px;min-height:${n.h}px`;
+    d.innerHTML=`<b>${n.t}</b>${n.s?`<i>${n.s}</i>`:""}`;host.appendChild(d)});
+  const s=host.querySelector("svg");s.setAttribute("width",sm.w);s.setAttribute("height",sm.h);
+}
+function bigSub(sm){
+  const ov=document.createElement("div");
+  ov.style.cssText="position:fixed;inset:0;background:rgba(15,20,28,.55);z-index:60;display:grid;place-items:center;padding:34px";
+  const k=Math.min(1.9,(innerWidth-90)/sm.w,(innerHeight-140)/sm.h);
+  ov.innerHTML=`<div style="background:#fff;border-radius:14px;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.3);max-width:96vw">
+     <div style="display:flex;align-items:center;margin-bottom:12px">
+       <b style="font-size:14px">${sm.title}</b>${sm.dr?`<a href="${sm.dr}" target="_blank" rel="noopener" style="margin-left:14px;padding:6px 12px;background:#1f4e8c;color:#fff;border-radius:6px;font:600 11.5px/1 system-ui;text-decoration:none">ABRIR NO DRIVE</a>`:""}
+       <button id="ovx" style="margin-left:auto;border:0;background:none;font-size:24px;cursor:pointer;color:#5C6775;line-height:1">×</button>
+     </div>
+     <div style="height:${Math.ceil(sm.h*k)}px;width:${Math.ceil(sm.w*k)}px;overflow:hidden">
+       <div id="bigh" style="position:relative;width:${sm.w}px;height:${sm.h}px;transform:scale(${k});transform-origin:0 0"></div>
+     </div></div>`;
+  document.body.appendChild(ov);
+  buildSub(ov.querySelector("#bigh"),sm);
+  const kill=()=>ov.remove();
+  ov.querySelector("#ovx").onclick=kill;
+  ov.onclick=e=>{if(e.target===ov)kill()};
+  addEventListener("keydown",function h(e){if(e.key==="Escape"){kill();removeEventListener("keydown",h)}});
+}
+
+/* dashboard do caso Charleston */
+function chDash(){return `
+<div class="note" style="margin-top:0"><b>Análise apartada — concluída.</b> O caso foi identificado dentro da revisão jurídica do grupo e separado para exame específico. O dossiê probatório está concluído e foi submetido ao Dr. Arthur. Este mapa traz apenas a <b>referência societária</b> do caso.</div>
+<h3>Como o caso se posiciona na estrutura</h3>
+<p>Contratada: <b>Solitons Estratégia e Gestão LTDA</b>. Contratante: pessoa física, sem vínculo societário com o grupo. O caso não envolve a SCP, não altera a titularidade de ativos intangíveis e não repercute nas participações societárias.</p>
+<h3>O que já foi feito</h3>
+<p>Levantamento documental integral do período contratado, catalogação das evidências com data, origem e participantes, e submissão das questões jurídicas ao advogado responsável pelo caso.</p>
+<h3>O que o Dr. Matheus recebe aqui</h3>
+<p>Apenas a remissão. Valores, matriz de exigibilidade, questões submetidas, fragilidades probatórias e estratégia processual <b>não são reproduzidos</b> nesta entrega — permanecem no material específico do caso.</p>
+<h3>Material integral</h3>
+<p>Disponível na pasta <b>06 — Processo Charleston</b>, com o dossiê, o mapa do caso e o acervo documental.</p>`}
+
+
+/* busca */
+document.getElementById("search").oninput=e=>{
+  const q=e.target.value.trim().toLowerCase();
+  document.querySelectorAll(".card").forEach(c=>{
+    if(!q){c.classList.remove("dim","hit");return}
+    const n=nodes.find(x=>x.id===c.dataset.id);
+    const hit=((n.t+" "+n.s+" "+(n.ctx||"")).toLowerCase().includes(q));
+    c.classList.toggle("dim",!hit);c.classList.toggle("hit",hit);
+  });
+};
+</script>
+</body>
+</html>
